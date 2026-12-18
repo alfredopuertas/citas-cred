@@ -1,0 +1,6 @@
+*.xlsx
+*.csv
+Master_Inicial.json
+Tablero_1A_Prueba.html
+config_pc.json
+__pycache__/

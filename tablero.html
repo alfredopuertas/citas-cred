@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CITEN — Tablero en Vivo CRED 1 Año</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; background: #f5f7fb; color: #334155; }
+  header { background: linear-gradient(135deg, #2b4c72, #3b6390); color: #fff; padding: 14px 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+  header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+  header p { margin: 4px 0 0; font-size: 12px; opacity: .9; }
+  .conn-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .conn-bar input { min-width: 260px; font-size: 12px; padding: 6px 9px; border-radius: 7px; border: 1px solid #94a3b8; }
+  .conn-bar button { padding: 6px 11px; border-radius: 7px; border: none; background: #fff; color: #1e3a5f; font-weight: 600; cursor: pointer; font-size: 12px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; padding: 14px 18px 8px; }
+  .card { background: #fff; border-radius: 12px; padding: 11px 13px; box-shadow: 0 1px 3px rgba(15,23,42,.06); cursor: pointer; border: 1px solid #e2e8f0; border-left: 5px solid #cbd5e1; }
+  .card.verde { border-left-color: #86cfa3; background: #f6fcf8; }
+  .card.naranja { border-left-color: #e8b07d; background: #fdf9f5; }
+  .card.amarillo { border-left-color: #e6cf7a; background: #fefdf6; }
+  .card.rojo { border-left-color: #e29595; background: #fdf7f7; }
+  .card.disc { border-left-color: #d4a373; background: #fdfaf5; }
+  .card.anemia { border-left-color: #dfa3bc; background: #fcf7fa; }
+  .card .num { font-size: 22px; font-weight: 700; color: #1e293b; }
+  .card .pct { font-size: 12px; font-weight: 600; color: #64748b; margin-left: 4px; }
+  .card .lbl { font-size: 12px; color: #475569; margin-top: 2px; }
+  .stats-panel { margin: 6px 18px 12px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 1px 3px rgba(15,23,42,.05); padding: 12px 16px; }
+  .stats-head { display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: 600; font-size: 14px; color: #2b4c72; }
+  .stats-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 16px; margin-top: 12px; }
+  @media (max-width: 860px) { .stats-grid { grid-template-columns: 1fr; } }
+  .prog-row { margin-bottom: 9px; font-size: 12px; }
+  .prog-lbl { display: flex; justify-content: space-between; margin-bottom: 3px; color: #475569; }
+  .prog-bar { height: 9px; background: #eef2f7; border-radius: 999px; overflow: hidden; }
+  .prog-fill { height: 100%; border-radius: 999px; }
+  .mini-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  .mini-tbl th { background: #f8fafc; color: #475569; padding: 4px 7px; font-weight: 600; border-bottom: 1px solid #e2e8f0; text-align: left; }
+  .mini-tbl td { padding: 3.5px 7px; border-top: 1px solid #f1f5f9; }
+  .mini-tbl tr.clickable { cursor: pointer; }
+  .mini-tbl tr.clickable:hover { background: #eff6ff; }
+  .toolbar { padding: 0 18px 8px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  input, select, button { padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; background: #fff; color: #334155; }
+  button { cursor: pointer; font-weight: 600; color: #2b4c72; }
+  button.primary { background: #2b4c72; color: #fff; border-color: #2b4c72; }
+  .legend { margin: 0 18px 10px; padding: 8px 12px; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: 12px; color: #475569; }
+  .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+  .table-wrap { padding: 0 18px 24px; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; font-size: 13px; box-shadow: 0 1px 3px rgba(15,23,42,.05); border: 1px solid #e2e8f0; }
+  th { background: #eef2f7; color: #334155; text-align: left; padding: 9px 10px; position: sticky; top: 0; z-index: 5; font-weight: 600; }
+  td { padding: 9px 10px; border-top: 1px solid #f1f5f9; vertical-align: top; }
+  tbody tr:hover { background: #f8fafc; }
+  tr.row-COMPLETO { background: #f6fcf8; }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-weight: 600; font-size: 11px; border: 1px solid transparent; }
+  .VERDE, .COMPLETO { background: #e6f6ec; color: #245c3c; border-color: #9dd4b2; }
+  .SOLO_CRED { background: #fcede0; color: #8c4b18; border-color: #e6b486; }
+  .AMARILLO, .EN_CURSO { background: #fcf6dc; color: #785d16; border-color: #e5cf78; }
+  .ROJO, .PERDIDO { background: #fae8e8; color: #8a2c2c; border-color: #df9a9a; }
+  .INACTIVO { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+  .FED { background: #e8f1fa; color: #24517a; border-color: #a6c8e8; }
+  .GEST, .GESTION { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+  .VALIDADO_TD { background: #e6f6ec; color: #245c3c; border-color: #9dd4b2; }
+  .DISCREPANCIA { background: #fbf3e4; color: #8a4b12; border: 1.5px dashed #b45309; }
+  .PENDIENTE_TD { background: #e8f1fa; color: #24517a; border-color: #a6c8e8; }
+  .SIN_TD { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+  .wa { background: #e6f6ec; color: #245c3c; border: 1px solid #9dd4b2; text-decoration: none; padding: 4px 8px; border-radius: 8px; font-size: 11px; font-weight: 600; display: inline-block; }
+  .dots { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .dot { width: 24px; height: 24px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; cursor: pointer; position: relative; user-select: none; border: 1.5px solid transparent; box-sizing: border-box; }
+  .dot.vpill { width: auto; padding: 0 8px; font-size: 10.5px; height: 22px; font-weight: 600; }
+  .dot.verde { background: #e6f6ec; color: #245c3c; border-color: #8ccca4; }
+  .dot.disc { background: #e6f6ec; color: #245c3c; border: 2.5px dashed #b45309; }
+  .dot.azul { background: #3b6ea5; color: #ffffff; border-color: #244a75; }
+  .dot.amarillo { background: #fcf6dc; color: #785d16; border-color: #e0c86e; }
+  .dot.rojo { background: #fae8e8; color: #8a2c2c; border-color: #df9a9a; }
+  .dot.gris { background: #ffffff; color: #64748b; border-color: #cbd5e1; }
+  .dot:hover::after, .dot:focus::after { content: attr(data-tip); position: absolute; bottom: 130%; left: 50%; transform: translateX(-50%); background: #1e293b; color: #fff; padding: 5px 9px; border-radius: 7px; font-size: 11px; font-weight: 400; white-space: nowrap; z-index: 50; pointer-events: none; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Tablero en Vivo CITEN — CRED 1 Año (Nube)</h1>
+    <p id="subhdr">Conecta la URL de tu Apps Script para cargar datos en tiempo real desde Google Drive + TD</p>
+  </div>
+  <div class="conn-bar">
+    <input id="api_url" placeholder="Pega aquí la URL /exec de Apps Script">
+    <button onclick="saveAndLoad()">Conectar / Actualizar</button>
+  </div>
+</header>
+<div class="cards" id="kpi-cards"></div>
+<div class="stats-panel">
+  <div class="stats-head" onclick="toggleStats()">
+    <span>📊 ¿Cómo va el programa hasta ahora? (Estadísticas sobre padrón activo — clic en filas para filtrar)</span>
+    <span id="stats-toggle">Ocultar ▲</span>
+  </div>
+  <div class="stats-grid" id="stats-body">
+    <div id="stats-components"></div>
+    <div id="stats-cohorts"></div>
+  </div>
+</div>
+<div class="toolbar">
+  <input id="q" placeholder="Buscar DNI o nombre..." oninput="render()">
+  <select id="f_mes" onchange="render()"><option value="ALL">Nacidos en: Todos</option></select>
+  <select id="f_ind" onchange="render()"><option value="ALL">Indicador: Todos</option></select>
+  <select id="f_pkg" onchange="render()">
+    <option value="ALL">Estado: Todos</option>
+    <option value="COMPLETO">Paquete Completo (Verde)</option>
+    <option value="SOLO_CRED">Solo CRED (Naranja)</option>
+    <option value="EN_CURSO">En curso / Rescatable (Amarillo)</option>
+    <option value="PERDIDO">Perdido (Rojo)</option>
+    <option value="INACTIVO">Inactivo / Migró</option>
+  </select>
+  <select id="f_cita" onchange="render()">
+    <option value="ALL">Cita: Todas</option>
+    <option value="CONFIRMADA">Cita confirmada</option>
+    <option value="PROBABLE">Cita probable (por llamar)</option>
+    <option value="SIN_CITA">Sin cita registrada</option>
+  </select>
+  <select id="f_alerta" onchange="render()">
+    <option value="ALL">Faltante / Alerta: Todas</option>
+    <option value="FALTA_CRED">Falta CRED (&lt;4)</option>
+    <option value="FALTA_SF">Falta SF</option>
+    <option value="FALTA_VACUNA">Falta alguna Vacuna</option>
+    <option value="ANEMIA">Anemia (seguimiento 30d)</option>
+    <option value="DISCREPANCIA">Discrepancia Hoja vs TD</option>
+    <option value="PENDIENTE_TD">Pendiente validar en TD</option>
+  </select>
+  <select id="f_vac" onchange="render()"><option value="ALL">Vacuna faltante: Cualquiera</option></select>
+  <select id="f_prox_cred" onchange="render()"><option value="ALL">Toca CRED: Todos los meses</option></select>
+  <button onclick="resetFilters()">Limpiar</button>
+  <button class="primary" onclick="exportCSV()">Exportar CSV filtrado</button>
+  <span id="count" style="font-size:13px;color:#475569;font-weight:600;"></span>
+</div>
+<div class="legend">
+  <b>Colores (estándar Drive):</b>
+  <span class="legend-item"><span class="dot verde">✓</span> Cumplido / Paquete Completo (Verde)</span>
+  <span class="legend-item"><span class="dot azul">C</span> Cita programada / aceptada (Azul)</span>
+  <span class="legend-item"><span class="dot amarillo">?</span> Cita probable / Pendiente por edad (Amarillo)</span>
+  <span class="legend-item"><span class="dot rojo">x</span> Perdido / No realizado (Rojo)</span>
+  <span class="legend-item"><span class="dot gris">-</span> Aún no corresponde (Blanco)</span>
+  <span class="legend-item"><span class="dot disc">!</span> Discrepancia vs TD (Borde segmentado)</span>
+</div>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Estado</th><th>DNI / Niño</th><th>Edad</th><th>CRED (90d)</th><th>SF / Hb (60d/30d)</th><th>Vacunas</th><th>Estado TD / Citas</th><th>Contacto</th>
+      </tr>
+    </thead>
+    <tbody id="tb"></tbody>
+  </table>
+</div>
+<script>
+const STORAGE_KEY = 'CITEN_TABLERO_1A_URL';
+const MONTH_ORDER = ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SETIEMBRE','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+const MESES_12 = ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SETIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+let DATA = [];
+let LAST_ROWS = [];
+
+function pct(n, d) { return d ? ((n * 100) / d).toFixed(1) + '%' : '0.0%'; }
+
+function saveAndLoad() {
+  const url = document.getElementById('api_url').value.trim();
+  if (!url) { alert('Pega la URL de implementación (/exec) de Apps Script.'); return; }
+  localStorage.setItem(STORAGE_KEY, url);
+  loadFromCloud(url);
+}
+
+async function loadFromCloud(url) {
+  document.getElementById('subhdr').textContent = 'Cargando datos en vivo desde Google Drive...';
+  try {
+    const sep = url.includes('?') ? '&' : '?';
+    const resp = await fetch(url + sep + 'action=GET_TABLERO_1A');
+    const json = await resp.json();
+    if (json.status !== 'ok') throw new Error(json.message || 'Respuesta inválida');
+    DATA = json.records || [];
+    document.getElementById('subhdr').textContent =
+      `Conectado a pestaña "${json.hoja_1a}" · Corte TD: ${json.fecha_corte_td || 'Sin TD aún'} · ${DATA.length} niños`;
+    initSelects();
+    render();
+  } catch (err) {
+    document.getElementById('subhdr').textContent = 'Error al conectar: ' + err.message;
+  }
+}
+
+function initSelects() {
+  const fMes = document.getElementById('f_mes');
+  fMes.length = 1;
+  const meses = [...new Set(DATA.map(r => r.Mes_Cohorte).filter(Boolean))].sort((a,b) => {
+    const ia = MONTH_ORDER.indexOf(a), ib = MONTH_ORDER.indexOf(b);
+    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib) || a.localeCompare(b);
+  });
+  meses.forEach(m => fMes.add(new Option('Nacidos en: ' + m, m)));
+
+  const fInd = document.getElementById('f_ind');
+  fInd.length = 1;
+  [...new Set(DATA.map(r => r.Indicador).filter(Boolean))].sort().forEach(i => fInd.add(new Option('Indicador: ' + i, i)));
+
+  const fVac = document.getElementById('f_vac');
+  fVac.length = 1;
+  [...new Set(DATA.flatMap(r => r.Vacunas_Faltan ? r.Vacunas_Faltan.split(', ').filter(Boolean) : []))].sort()
+    .forEach(v => fVac.add(new Option('Falta: ' + v, v)));
+
+  const fProx = document.getElementById('f_prox_cred');
+  fProx.length = 1;
+  fProx.add(new Option('Toca CRED: Meses anteriores (atrasados)', 'ATRASADOS'));
+  const proxMeses = [...new Set(DATA.filter(r => r.Estado_Paquete !== 'INACTIVO' && r.Estado_Paquete !== 'PERDIDO' && r.Prox_CRED_90d).map(r => r.Prox_CRED_90d.slice(0, 7)))].sort();
+  proxMeses.forEach(ym => {
+    const [y, m] = ym.split('-');
+    const lbl = (MESES_12[Number(m) - 1] || m) + ' ' + y;
+    fProx.add(new Option('Toca CRED: ' + lbl, ym));
+  });
+}
+
+function toggleStats() {
+  const b = document.getElementById('stats-body');
+  const t = document.getElementById('stats-toggle');
+  const hidden = b.style.display === 'none';
+  b.style.display = hidden ? 'grid' : 'none';
+  t.textContent = hidden ? 'Ocultar ▲' : 'Mostrar ▼';
+}
+
+function quickPkg(pkg) { resetFilters(false); document.getElementById('f_pkg').value = pkg; render(); }
+function quickAlerta(al) { resetFilters(false); document.getElementById('f_alerta').value = al; render(); }
+function quickMes(mes) { document.getElementById('f_mes').value = mes; render(); }
+function quickInd(ind) { document.getElementById('f_ind').value = ind; render(); }
+
+function resetFilters(doRender = true) {
+  document.getElementById('q').value = '';
+  ['f_mes','f_ind','f_pkg','f_cita','f_alerta','f_vac','f_prox_cred'].forEach(id => document.getElementById(id).value = 'ALL');
+  if (doRender) render();
+}
+
+function renderStats(baseRows) {
+  const activos = baseRows.filter(r => r.Estado_Paquete !== 'INACTIVO');
+  const totAct = activos.length;
+  const completo = activos.filter(r => r.Estado_Paquete === 'COMPLETO').length;
+  const soloCred = activos.filter(r => r.Estado_Paquete === 'SOLO_CRED').length;
+  const enCurso = activos.filter(r => r.Estado_Paquete === 'EN_CURSO').length;
+  const perdido = activos.filter(r => r.Estado_Paquete === 'PERDIDO').length;
+  const disc = baseRows.filter(r => r.Estado_TD === 'DISCREPANCIA').length;
+  const anemia = activos.filter(r => r.Anemia_30d === 'SI').length;
+
+  document.getElementById('kpi-cards').innerHTML = `
+    <div class="card" onclick="resetFilters()"><div class="num">${baseRows.length}<span class="pct">(${totAct} act.)</span></div><div class="lbl">Total en vista</div></div>
+    <div class="card verde" onclick="quickPkg('COMPLETO')"><div class="num">${completo}<span class="pct">${pct(completo, totAct)}</span></div><div class="lbl">Paquete Completo</div></div>
+    <div class="card naranja" onclick="quickPkg('SOLO_CRED')"><div class="num">${soloCred}<span class="pct">${pct(soloCred, totAct)}</span></div><div class="lbl">Solo CRED (falta SF/Vac)</div></div>
+    <div class="card amarillo" onclick="quickPkg('EN_CURSO')"><div class="num">${enCurso}<span class="pct">${pct(enCurso, totAct)}</span></div><div class="lbl">En curso (Rescatables)</div></div>
+    <div class="card rojo" onclick="quickPkg('PERDIDO')"><div class="num">${perdido}<span class="pct">${pct(perdido, totAct)}</span></div><div class="lbl">Perdidos</div></div>
+    <div class="card disc" onclick="quickAlerta('DISCREPANCIA')"><div class="num">${disc}</div><div class="lbl">Discrepancias TD</div></div>
+    <div class="card anemia" onclick="quickAlerta('ANEMIA')"><div class="num">${anemia}<span class="pct">${pct(anemia, totAct)}</span></div><div class="lbl">Anemia (30d)</div></div>
+  `;
+
+  const credOk = activos.filter(r => !r.Falta_CRED).length;
+  const sfOk = activos.filter(r => !r.Falta_SF).length;
+  const vacOk = activos.filter(r => !r.Falta_Vacuna).length;
+  const valTd = activos.filter(r => r.Estado_TD === 'VALIDADO_TD').length;
+
+  const prog = (label, n, d, color) => `
+    <div class="prog-row">
+      <div class="prog-lbl"><span>${label}</span><b>${n} / ${d} (${pct(n, d)})</b></div>
+      <div class="prog-bar"><div class="prog-fill" style="width:${d ? (n*100/d).toFixed(1) : 0}%;background:${color}"></div></div>
+    </div>`;
+
+  const inds = [...new Set(DATA.map(r => r.Indicador).filter(Boolean))].sort();
+  const indRows = inds.map(ind => {
+    const sub = DATA.filter(r => r.Indicador === ind && r.Estado_Paquete !== 'INACTIVO');
+    const c = sub.filter(r => r.Estado_Paquete === 'COMPLETO').length;
+    const sc = sub.filter(r => r.Estado_Paquete === 'SOLO_CRED').length;
+    const p = sub.filter(r => r.Estado_Paquete === 'PERDIDO').length;
+    return `<tr class="clickable" onclick="quickInd('${ind}')"><td><span class="pill ${ind}">${ind}</span></td><td>${sub.length}</td><td>${c} (${pct(c, sub.length)})</td><td>${sc}</td><td>${p}</td></tr>`;
+  }).join('');
+
+  document.getElementById('stats-components').innerHTML =
+    prog('Con 4 Controles CRED completos', credOk, totAct, '#8ab4e0') +
+    prog('Con Suplemento Hierro (SF) completo', sfOk, totAct, '#b8a1d6') +
+    prog('Con Esquema de Vacunas al día', vacOk, totAct, '#86cfa3') +
+    prog('Con Validación oficial en TD', valTd, totAct, '#7cc0d8') +
+    `<table class="mini-tbl" style="margin-top:10px"><thead><tr><th>Indicador</th><th>Activos</th><th>Paq. Comp.</th><th>Solo CRED</th><th>Perdidos</th></tr></thead><tbody>${indRows}</tbody></table>`;
+
+  const meses = [...new Set(DATA.map(r => r.Mes_Cohorte).filter(Boolean))].sort((a,b) => {
+    const ia = MONTH_ORDER.indexOf(a), ib = MONTH_ORDER.indexOf(b);
+    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+  });
+  const mesRows = meses.map(m => {
+    const sub = DATA.filter(r => r.Mes_Cohorte === m && r.Estado_Paquete !== 'INACTIVO');
+    const c = sub.filter(r => r.Estado_Paquete === 'COMPLETO').length;
+    const sc = sub.filter(r => r.Estado_Paquete === 'SOLO_CRED').length;
+    const ec = sub.filter(r => r.Estado_Paquete === 'EN_CURSO').length;
+    const p = sub.filter(r => r.Estado_Paquete === 'PERDIDO').length;
+    return `<tr class="clickable" onclick="quickMes('${m}')"><td><b>${m}</b></td><td>${sub.length}</td><td style="color:#166534;font-weight:600">${c} (${pct(c, sub.length)})</td><td style="color:#9a3412">${sc}</td><td style="color:#854d0e">${ec}</td><td style="color:#991b1b">${p}</td></tr>`;
+  }).join('');
+
+  document.getElementById('stats-cohorts').innerHTML = `<table class="mini-tbl"><thead><tr><th>Nacidos en</th><th>Activos</th><th>Completo</th><th>Solo CRED</th><th>En curso</th><th>Perdidos</th></tr></thead><tbody>${mesRows}</tbody></table>`;
+}
+
+function render() {
+  const q = document.getElementById('q').value.toLowerCase();
+  const mes = document.getElementById('f_mes').value;
+  const ind = document.getElementById('f_ind').value;
+  const pkg = document.getElementById('f_pkg').value;
+  const cita = document.getElementById('f_cita').value;
+  const al = document.getElementById('f_alerta').value;
+  const vac = document.getElementById('f_vac').value;
+  const proxCred = document.getElementById('f_prox_cred').value;
+  const hoyYm = new Date().toISOString().slice(0, 7);
+
+  const rows = DATA.filter(r => {
+    if (mes !== 'ALL' && r.Mes_Cohorte !== mes) return false;
+    if (ind !== 'ALL' && r.Indicador !== ind) return false;
+    if (pkg !== 'ALL' && r.Estado_Paquete !== pkg) return false;
+    if (cita !== 'ALL' && r.Estado_Cita !== cita) return false;
+    if (al === 'FALTA_CRED' && !r.Falta_CRED) return false;
+    if (al === 'FALTA_SF' && !r.Falta_SF) return false;
+    if (al === 'FALTA_VACUNA' && !r.Falta_Vacuna) return false;
+    if (al === 'ANEMIA' && r.Anemia_30d !== 'SI') return false;
+    if (al === 'DISCREPANCIA' && r.Estado_TD !== 'DISCREPANCIA') return false;
+    if (al === 'PENDIENTE_TD' && r.Estado_TD !== 'PENDIENTE_TD') return false;
+    if (vac !== 'ALL' && !(r.Vacunas_Faltan || '').split(', ').includes(vac)) return false;
+    if (proxCred !== 'ALL') {
+      if (r.Estado_Paquete === 'INACTIVO' || r.Estado_Paquete === 'PERDIDO' || !r.Prox_CRED_90d) return false;
+      const rYm = r.Prox_CRED_90d.slice(0, 7);
+      if (proxCred === 'ATRASADOS') { if (rYm >= hoyYm) return false; }
+      else if (rYm !== proxCred) return false;
+    }
+    if (q && !(r.DNI.includes(q) || r.Nombre.toLowerCase().includes(q))) return false;
+    return true;
+  });
+
+  LAST_ROWS = rows;
+  renderStats(rows);
+  document.getElementById('count').textContent = `Mostrando ${rows.length} de ${DATA.length} niños`;
+  document.getElementById('tb').innerHTML = rows.slice(0, 300).map(r => `
+    <tr class="row-${r.Estado_Paquete}">
+      <td><span class="pill ${r.Estado_Paquete}">${r.Estado_Paquete}</span> <span class="pill ${r.Indicador}">${r.Indicador}</span><br><small>${r.Motivo}</small></td>
+      <td><b>${r.Nombre || '(Sin nombre)'}</b><br><small>DNI: ${r.DNI} · ${r.Mes_Cohorte}${r.Duplicado_Hoja ? ' · <b>DUPLICADO</b>' : ''}</small></td>
+      <td>${r.Edad_Meses}m<br><small>${r.Fecha_Nac}</small></td>
+      <td><div class="dots">${r.CRED_Circles.map(d => `<span tabindex="0" class="dot ${d.st}" data-tip="${d.tip}">${d.n}</span>`).join('')}</div><small>Últ: ${r.Fecha_Ult_CRED || '-'} · Próx: ${r.Prox_CRED_90d || '-'}</small></td>
+      <td>Hb: <b>${r.Ult_Hb || '-'}</b> ${r.Anemia_30d === 'SI' ? '<span class="pill ROJO">30d</span>' : ''}<div class="dots" style="margin:3px 0">${r.SF_Circles.map(d => `<span tabindex="0" class="dot ${d.st}" data-tip="${d.tip}">${d.n}</span>`).join('')}</div><small>Próx SF: ${r.Prox_SF || '-'}</small></td>
+      <td><div class="dots">${r.Vac_Circles.map(d => `<span tabindex="0" class="dot vpill ${d.st}" data-tip="${d.tip}">${d.n}</span>`).join('')}</div></td>
+      <td><span class="pill ${r.Estado_TD}">${r.Estado_TD}</span><br><small style="color:#92400e">${r.Discrepancias}</small><small style="color:#1d4ed8">${r.Citas_Confirmadas ? '<br>🔵 ' + r.Citas_Confirmadas : ''}</small><small style="color:#a16207">${r.Citas_Probables ? '<br>🟡 ' + r.Citas_Probables : ''}</small></td>
+      <td>${r.Celular ? `<a class="wa" target="_blank" href="https://wa.me/51${r.Celular}">WhatsApp ${r.Celular}</a>` : '<small>Sin celular</small>'}</td>
+    </tr>
+  `).join('');
+}
+
+function exportCSV() {
+  const cols = ['DNI','Nombre','Indicador','Mes_Cohorte','Edad_Meses','Estado_Paquete','Motivo','CRED_Num','Prox_CRED_90d','Ult_Hb','Anemia_30d','SF_Progress','Prox_SF','Vacunas_Faltan','Estado_TD','Estado_Cita','Celular'];
+  const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const csv = [cols.join(','), ...LAST_ROWS.map(r => cols.map(c => esc(r[c])).join(','))].join('\n');
+  const blob = new Blob(['\ufeff' + csv], {type: 'text/csv;charset=utf-8;'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'CITEN_Tablero_1A.csv';
+  a.click();
+}
+
+const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwHVPr-UoExvpBDgIzx59O_awPLLQNsyQwwS9zgPtQTLx7r1q7Ejl4pvmvnU9qrql4sgA/exec';
+const savedUrl = new URLSearchParams(location.search).get('api') || localStorage.getItem(STORAGE_KEY) || DEFAULT_API_URL;
+if (savedUrl) {
+  document.getElementById('api_url').value = savedUrl;
+  loadFromCloud(savedUrl);
+}
+</script>
+</body>
+</html>

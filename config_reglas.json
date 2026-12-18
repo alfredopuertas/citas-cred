@@ -1,0 +1,57 @@
+{
+  "establecimiento": "CHILCA",
+  "filtro_edad_actual_meses": {
+    "min": 12,
+    "max": 23,
+    "descripcion": "Niños actualmente de 1 año (12 a 23 meses). Poner null en min/max para incluir todas las edades."
+  },
+  "intervalos_dias": {
+    "cred": 90,
+    "sf_preventivo": 60,
+    "anemia_hb_menor_a": 10.5,
+    "anemia_seguimiento": 30,
+    "discrepancia_td_dias": 15
+  },
+  "prestaciones": {
+    "CRED_1A": {
+      "nombre": "Control CRED 1 Año",
+      "dx": ["99382"],
+      "edad_atencion_meses_min": 11,
+      "edad_atencion_meses_max": 23,
+      "calendario_meses": {
+        "1": 12,
+        "2": 15,
+        "3": 18,
+        "4": 21
+      }
+    },
+    "SF_1A": {
+      "nombre": "Suplementación Sulfato Ferroso 1 Año",
+      "dx": ["99199.17"],
+      "edad_atencion_meses_min": 12,
+      "edad_atencion_meses_max": 23,
+      "calendario_meses": {
+        "1": 15,
+        "2": 17,
+        "3": 19
+      }
+    },
+    "CAPTACION_MENOR_1A": {
+      "nombre": "Niños <1 año con control en 2026 que cumplen 1 año en 2026",
+      "dx": ["99381", "99199.17"],
+      "ano_min": 2026
+    },
+    "VACUNAS_1A": {
+      "SPR_1": { "dx": ["90707"], "ldx": ["1", "D1"], "edad_min": 11 },
+      "SPR_2": { "dx": ["90707"], "ldx": ["2", "D2"], "edad_min": 15 },
+      "NEUMO_3": { "dx": ["90670"], "ldx": ["3", "D3", "DU"], "edad_min": 11 },
+      "VARICELA": { "dx": ["90716"], "ldx": ["DU", "1", "D1", ""], "edad_min": 11 },
+      "INFLUENZA": { "dx": ["90657", "90687"], "ldx": ["DU", "1", "2", "D1", "D2", ""], "edad_min": 11 },
+      "AMA": { "dx": ["90717"], "ldx": ["DU", ""], "edad_min": 14 },
+      "HVA": { "dx": ["90633.01"], "ldx": ["DU", ""], "edad_min": 14 },
+      "RF_PENTA_1": { "dx": ["90701", "90722"], "ldx": ["DA", "DDA"], "edad_min": 17 },
+      "IPV_1_REF": { "dx": ["90713"], "ldx": ["DA", "DDA"], "edad_min": 17 }
+    }
+  },
+  "campos_extra_td": ["NOMBRE", "hmb", "FECHA_HMB", "PESO", "TALLA", "DESC_PROF"]
+}

@@ -184,6 +184,11 @@ function doPost(e) {
       const upd1A = actualizarHoja1ADesdeApp(ss, payload.data || payload);
       return ContentService.createTextOutput(JSON.stringify({ status: 'ok', resultado: upd1A }))
         .setMimeType(ContentService.MimeType.JSON);
+
+    } else if (payload.action === 'ACTUALIZAR_HOJA_1A_LOTE') {
+      const updLote = actualizarHoja1ALoteDesdeApp(ss, payload.dni, payload.items || []);
+      return ContentService.createTextOutput(JSON.stringify({ status: 'ok', resultado: updLote }))
+        .setMimeType(ContentService.MimeType.JSON);
     }
 
     return ContentService.createTextOutput(JSON.stringify({ status: 'ok' }))
@@ -1337,9 +1342,13 @@ function construirTablero1A(ss) {
 }
 
 function actualizarHoja1ADesdeApp(ss, data) {
+  return actualizarHoja1ALoteDesdeApp(ss, data.dni, [data]);
+}
+
+function actualizarHoja1ALoteDesdeApp(ss, dniRaw, items) {
   const sheet = findSheet1A_(ss);
   if (!sheet) throw new Error('No se encontró la pestaña CRED DE 1 AÑO');
-  const dniTarget = String(data.dni || '').trim();
+  const dniTarget = String(dniRaw || '').trim();
   if (!dniTarget) throw new Error('Falta DNI');
 
   const lastRow = sheet.getLastRow();
@@ -1347,28 +1356,15 @@ function actualizarHoja1ADesdeApp(ss, data) {
   const values = sheet.getRange(1, 1, lastRow, lastCol).getValues();
   const cols = detectCols1A_(values[2]);
 
-  let targetRow = -1;
+  let targetRowIdx = -1;
   for (let r = 4; r < values.length; r++) {
     let d = String(values[r][cols.dni] || '').trim().replace(/\.0$/, '');
     if (d.indexOf('E') !== -1 && !isNaN(Number(values[r][cols.dni]))) d = String(Math.round(Number(values[r][cols.dni])));
-    if (d === dniTarget) { targetRow = r + 1; break; }
+    if (d === dniTarget) { targetRowIdx = r; break; }
   }
-  if (targetRow === -1) return { updated: false, reason: 'DNI no encontrado en ' + sheet.getName() };
+  if (targetRowIdx === -1) return { updated: false, reason: 'DNI no encontrado en ' + sheet.getName() };
 
-  let targetCol = -1;
-  const tipo = String(data.tipo || 'CRED').toUpperCase();
-  if (tipo === 'CRED') {
-    const idx = Number(data.slot || 1) - 1;
-    if (idx >= 0 && idx < cols.cred.length) targetCol = cols.cred[idx] + 1;
-  } else if (tipo === 'SF') {
-    const idx = Number(data.slot || 1) - 1;
-    if (idx >= 0 && idx < cols.sf.length) targetCol = cols.sf[idx] + 1;
-  } else if (tipo === 'VAC') {
-    const v = cols.vac.find(x => x.vkey === data.slot || x.vlabel === data.slot);
-    if (v) targetCol = v.col + 1;
-  }
-  if (targetCol === -1) return { updated: false, reason: 'Columna no encontrada para ' + tipo + ' ' + data.slot };
-
+  const targetRow = targetRowIdx + 1;
   const colorMap = {
     AZUL: '#4A86E8',
     AMARILLO: '#FFFF00',
@@ -1377,10 +1373,33 @@ function actualizarHoja1ADesdeApp(ss, data) {
     BLANCO: '#FFFFFF',
     ROJO: '#FF0000'
   };
-  const cell = sheet.getRange(targetRow, targetCol);
-  if (data.valor !== undefined) cell.setValue(data.valor);
-  const bg = colorMap[String(data.estado_color || '').toUpperCase()];
-  if (bg) cell.setBackground(bg);
 
-  return { updated: true, sheet: sheet.getName(), row: targetRow, col: targetCol };
+  let applied = 0;
+  (items || []).forEach(it => {
+    let targetCol = -1;
+    const tipo = String(it.tipo || 'CRED').toUpperCase();
+    if (tipo === 'CRED') {
+      const idx = Number(it.slot || 1) - 1;
+      if (idx >= 0 && idx < cols.cred.length) targetCol = cols.cred[idx] + 1;
+    } else if (tipo === 'SF') {
+      const idx = Number(it.slot || 1) - 1;
+      if (idx >= 0 && idx < cols.sf.length) targetCol = cols.sf[idx] + 1;
+    } else if (tipo === 'VAC') {
+      const v = cols.vac.find(x => x.vkey === it.slot || x.vlabel === it.slot);
+      if (v) targetCol = v.col + 1;
+    } else if (tipo === 'HB' && cols.hb.length > 0) {
+      let emptyHb = cols.hb.find(ci => values[targetRowIdx][ci] === '' || values[targetRowIdx][ci] === null);
+      if (emptyHb === undefined) emptyHb = cols.hb[cols.hb.length - 1];
+      targetCol = emptyHb + 1;
+    }
+    if (targetCol === -1) return;
+
+    const cell = sheet.getRange(targetRow, targetCol);
+    if (it.valor !== undefined && it.valor !== '') cell.setValue(it.valor);
+    const bg = colorMap[String(it.estado_color || '').toUpperCase()];
+    if (bg) cell.setBackground(bg);
+    applied++;
+  });
+
+  return { updated: applied > 0, applied: applied, sheet: sheet.getName(), row: targetRow };
 }

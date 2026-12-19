@@ -594,6 +594,35 @@
                         <p id="whatsappPreviewText" class="text-[10px] text-gray-800 bg-white/85 p-2 rounded-xl italic leading-relaxed"></p>
                     </div>
 
+                    <!-- Checklist de lo realizado en esta atención -->
+                    <div id="atencionChecklistBox" class="bg-white rounded-2xl p-3.5 shadow-2xs space-y-2.5 border border-blue-100">
+                        <div class="text-[11px] font-extrabold text-gray-800">📋 ¿Qué se realizó hoy con el niño?</div>
+                        <div class="grid grid-cols-2 gap-2 text-xs">
+                            <label class="flex items-center gap-1.5 bg-ios-bg px-2.5 py-2 rounded-xl font-bold text-gray-800">
+                                <input type="checkbox" id="chkAtCred" class="w-4 h-4 accent-ios-blue">
+                                <span>CRED</span>
+                                <select id="selAtCredNum" class="ml-auto bg-white px-1.5 py-0.5 rounded-lg text-[11px] font-extrabold border border-gray-200">
+                                    <option value="1">1°</option><option value="2">2°</option><option value="3">3°</option><option value="4">4°</option>
+                                </select>
+                            </label>
+                            <label class="flex items-center gap-1.5 bg-ios-bg px-2.5 py-2 rounded-xl font-bold text-gray-800">
+                                <input type="checkbox" id="chkAtSf" class="w-4 h-4 accent-ios-blue">
+                                <span>SF</span>
+                                <select id="selAtSfNum" class="ml-auto bg-white px-1.5 py-0.5 rounded-lg text-[11px] font-extrabold border border-gray-200">
+                                    <option value="1">1°</option><option value="2">2°</option><option value="3">3°</option><option value="4">4°</option><option value="5">5°</option><option value="6">6°</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs">
+                            <span class="font-bold text-gray-600 text-[11px] whitespace-nowrap">Hb (opcional):</span>
+                            <input type="number" step="0.1" min="4" max="20" id="inpAtHb" placeholder="Ej. 11.2" class="w-28 bg-ios-bg px-2.5 py-1.5 rounded-xl text-xs font-bold focus:outline-none">
+                        </div>
+                        <div class="space-y-1">
+                            <div class="text-[10px] font-bold text-gray-500 uppercase">Vacunas aplicadas hoy (marca solo las aplicadas):</div>
+                            <div id="atVacChips" class="flex flex-wrap gap-1.5"></div>
+                        </div>
+                    </div>
+
                     <!-- Action buttons: Marcar como atendido in refined Apple secondary/blue tone -->
                     <div class="space-y-2">
                         <button onclick="markAsAttended()" class="w-full py-2.5 rounded-2xl bg-ios-blue text-white font-bold text-xs shadow-sm">✓ Marcar como Atendido</button>
@@ -1491,7 +1520,48 @@
 (Consultorio de CRED-Enfermería) el día ${formatDateDDMMYY(app.exactDate)} a las ${app.time}. Por favor asistir 20 minutos antes, con su DNI, Carnet de vacunación, Historia Clínica y Ficha de atención SIS si estuviera afiliado.`;
             document.getElementById('whatsappPreviewText').textContent = `"${msg}"`;
 
+            initAtencionChecklist(app);
             document.getElementById('actionSheetBackdrop').classList.remove('hidden');
+        }
+
+        const VAC_LIST_ATENCION = [
+            ['SPR_1', '1° SPR'], ['SPR_2', '2° SPR'], ['NEUMO_3', 'Neumo 3°'],
+            ['VARICELA', 'Varicela'], ['INFLUENZA', 'Influenza'], ['AMA', 'AMA'],
+            ['HVA', 'HVA'], ['RF_PENTA_1', 'RF Penta 1°'], ['IPV_1_REF', 'IPV 1° Ref']
+        ];
+        window.atVacSelected = new Set();
+
+        function renderAtVacChips() {
+            const box = document.getElementById('atVacChips');
+            if (!box) return;
+            box.innerHTML = VAC_LIST_ATENCION.map(([k, lbl]) => {
+                const on = window.atVacSelected.has(k);
+                return `<button type="button" onclick="toggleAtVac('${k}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${on ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-gray-100 text-gray-700 border-gray-200'}">${on ? '✓ ' : ''}${lbl}</button>`;
+            }).join('');
+        }
+
+        function toggleAtVac(k) {
+            if (window.atVacSelected.has(k)) window.atVacSelected.delete(k);
+            else window.atVacSelected.add(k);
+            renderAtVacChips();
+        }
+
+        function initAtencionChecklist(app) {
+            const prev = app.atencionRealizada || {};
+            const hasCred = prev.credNum ? true : (String(app.service || '').includes('CRED') || (app.servicesList || []).some(s => s.includes('CRED')));
+            const hasSf = prev.sfNum ? true : (String(app.service || '').includes('SULFATO') || (app.servicesList || []).includes('SF'));
+            const chkCred = document.getElementById('chkAtCred');
+            const selCred = document.getElementById('selAtCredNum');
+            const chkSf = document.getElementById('chkAtSf');
+            const selSf = document.getElementById('selAtSfNum');
+            const inpHb = document.getElementById('inpAtHb');
+            if (chkCred) chkCred.checked = hasCred;
+            if (selCred) selCred.value = String(prev.credNum || (parseInt(app.credNumber, 10) || 1));
+            if (chkSf) chkSf.checked = hasSf;
+            if (selSf) selSf.value = String(prev.sfNum || (parseInt(app.sulfatoNumber, 10) || 1));
+            if (inpHb) inpHb.value = prev.hb || '';
+            window.atVacSelected = new Set(Array.isArray(prev.vacunas) ? prev.vacunas : []);
+            renderAtVacChips();
         }
 
         function closeActionSheet() { document.getElementById('actionSheetBackdrop').classList.add('hidden'); }
@@ -1505,6 +1575,19 @@
         function markAsAttended() {
             const app = window.appointments.find(a => a.id === activeAppointmentId);
             if (!app) return;
+            const useCred = !!document.getElementById('chkAtCred')?.checked;
+            const credNum = useCred ? parseInt(document.getElementById('selAtCredNum')?.value || '1', 10) : null;
+            const useSf = !!document.getElementById('chkAtSf')?.checked;
+            const sfNum = useSf ? parseInt(document.getElementById('selAtSfNum')?.value || '1', 10) : null;
+            const hbVal = (document.getElementById('inpAtHb')?.value || '').trim();
+            const vacs = Array.from(window.atVacSelected || []);
+
+            if (!useCred && !useSf && !hbVal && vacs.length === 0) {
+                alert('Marca al menos una atención realizada (CRED, SF, Hb o Vacuna) antes de confirmar.');
+                return;
+            }
+
+            app.atencionRealizada = { credNum, sfNum, hb: hbVal, vacunas: vacs };
             app.status = 'ATENDIDO';
             renderAppointments();
             if(window.saveToFirebase) window.saveToFirebase();
@@ -3093,23 +3176,40 @@
                 const fDmy = fParts.length === 3 ? `${fParts[2]}/${fParts[1]}/${fParts[0].slice(-2)}` : app.exactDate;
                 const valor = esAtendido ? app.exactDate : `${fDmy} ${app.time || ''}`.trim();
 
-                const sends = [];
-                const credN = parseInt(app.credNumber, 10);
-                if (!isNaN(credN) && credN >= 1 && credN <= 4 && (String(app.service || '').includes('CRED') || (app.servicesList || []).includes('CRED'))) {
-                    sends.push({ action: 'ACTUALIZAR_HOJA_1A', dni: app.dni, tipo: 'CRED', slot: credN, valor: valor, estado_color: color });
+                const items = [];
+                if (esAtendido && app.atencionRealizada) {
+                    const ar = app.atencionRealizada;
+                    if (ar.credNum >= 1 && ar.credNum <= 4) {
+                        items.push({ tipo: 'CRED', slot: ar.credNum, valor: app.exactDate, estado_color: 'VERDE' });
+                    }
+                    if (ar.sfNum >= 1 && ar.sfNum <= 6) {
+                        items.push({ tipo: 'SF', slot: ar.sfNum, valor: app.exactDate, estado_color: 'VERDE' });
+                    }
+                    if (ar.hb) {
+                        const hbNum = parseFloat(String(ar.hb).replace(',', '.'));
+                        if (!isNaN(hbNum)) items.push({ tipo: 'HB', slot: 'NEXT', valor: hbNum, estado_color: 'VERDE' });
+                    }
+                    (ar.vacunas || []).forEach(vkey => {
+                        items.push({ tipo: 'VAC', slot: vkey, valor: app.exactDate, estado_color: 'VERDE' });
+                    });
+                } else {
+                    const credN = parseInt(app.credNumber, 10);
+                    if (!isNaN(credN) && credN >= 1 && credN <= 4 && (String(app.service || '').includes('CRED') || (app.servicesList || []).includes('CRED'))) {
+                        items.push({ tipo: 'CRED', slot: credN, valor: valor, estado_color: color });
+                    }
+                    const sfN = parseInt(app.sulfatoNumber, 10);
+                    if (!isNaN(sfN) && sfN >= 1 && sfN <= 6 && (String(app.service || '').includes('SULFATO') || (app.servicesList || []).includes('SF'))) {
+                        items.push({ tipo: 'SF', slot: sfN, valor: valor, estado_color: color });
+                    }
                 }
-                const sfN = parseInt(app.sulfatoNumber, 10);
-                if (!isNaN(sfN) && sfN >= 1 && sfN <= 6 && (String(app.service || '').includes('SULFATO') || (app.servicesList || []).includes('SF'))) {
-                    sends.push({ action: 'ACTUALIZAR_HOJA_1A', dni: app.dni, tipo: 'SF', slot: sfN, valor: valor, estado_color: color });
-                }
-                sends.forEach(payload => {
-                    fetch(url, {
-                        method: 'POST',
-                        mode: 'no-cors',
-                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                        body: JSON.stringify(payload)
-                    }).catch(() => {});
-                });
+                if (items.length === 0) return;
+
+                fetch(url, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'ACTUALIZAR_HOJA_1A_LOTE', dni: app.dni, items: items })
+                }).catch(() => {});
             } catch (e) { console.warn('Sync Drive 1A:', e); }
         }
         (function initGasAdminInput() {

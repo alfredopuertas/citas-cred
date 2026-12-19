@@ -643,7 +643,10 @@
 
                     <!-- Action buttons: Marcar como atendido in refined Apple secondary/blue tone -->
                     <div class="space-y-2">
-                        <button onclick="markAsAttended()" class="w-full py-2.5 rounded-2xl bg-ios-blue text-white font-bold text-xs shadow-sm">✓ Marcar como Atendido</button>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="markAsAttended()" class="py-2.5 rounded-2xl bg-ios-blue text-white font-bold text-xs shadow-sm ios-tap">✓ Atendido</button>
+                            <button onclick="markAsNoShow()" class="py-2.5 rounded-2xl bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs shadow-sm ios-tap">✕ No asistió</button>
+                        </div>
                         <div class="grid grid-cols-3 gap-1.5">
                             <button onclick="openEditAppointment()" class="py-2 rounded-xl bg-gray-200 text-gray-800 font-bold text-xs ios-tap">✏️ Rectificar</button>
                             <button onclick="rescheduleActiveAppointment()" class="py-2 rounded-xl bg-ios-blue/15 text-ios-blue font-bold text-xs ios-tap">🔄 Reprogramar</button>
@@ -1513,16 +1516,23 @@
                     : '<i class="ph-fill ph-key text-sky-400 mr-1"></i>';
                 const timeColor = isManana ? 'text-emerald-700' : 'text-ios-blue';
 
+                const statusBadgeCls = app.status === 'ATENDIDO'
+                    ? 'bg-emerald-200/80 text-emerald-900'
+                    : (app.status === 'NO_ASISTIO' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800');
+                const statusBadgeTxt = app.status === 'NO_ASISTIO' ? 'NO ASISTIÓ' : app.status;
+                const obsHtml = app.obsAtencion ? `<div class="text-[10px] font-semibold text-rose-700 bg-rose-50/90 border border-rose-100 rounded-lg px-2 py-0.5">📝 ${app.obsAtencion}</div>` : '';
+
                 html += `
                     <div onclick="openActionSheet(${app.id})" class="${shiftBg} rounded-2xl p-3.5 shadow-ios-card ${cardBorder} ios-tap cursor-pointer space-y-1.5">
                         <div class="flex justify-between items-center text-xs">
                             <span class="font-bold bg-gray-900 text-white px-2 py-0.5 rounded text-[10px] flex items-center">${keyIcon} Cons. ${app.consultorio}</span>
                             <span class="font-extrabold ${timeColor}">${app.time} (${app.blocks * 20}m)</span>
-                            <span class="font-bold text-[10px] px-2 py-0.5 rounded-full ${app.status==='ATENDIDO'?'bg-emerald-200/80 text-emerald-900':'bg-amber-100 text-amber-800'}">${app.status}</span>
+                            <span class="font-bold text-[10px] px-2 py-0.5 rounded-full ${statusBadgeCls}">${statusBadgeTxt}</span>
                         </div>
                         <div class="text-sm font-bold text-gray-900">${formatPatientDisplayName(app)}</div>
                         <div class="text-[11px] text-gray-600">H.Cl: <strong>${app.hcl}</strong> • DNI: ${app.dni}</div>
                         <div class="text-[11px] font-bold text-gray-800 bg-white/85 border border-gray-200/80 rounded-lg px-2 py-1">🩺 ${buildServiceSummary(app)}</div>
+                        ${obsHtml}
                         <div class="text-[10px] text-ios-blue font-semibold pt-0.5">Agendado por: ${app.bookedBy}</div>
                     </div>
                 `;
@@ -1652,6 +1662,18 @@
             renderAppointments();
             if(window.saveToFirebase) window.saveToFirebase();
             syncCita1AConDrive(app, 'ATENDIDO');
+            closeActionSheet();
+        }
+
+        function markAsNoShow() {
+            const app = window.appointments.find(a => a.id === activeAppointmentId);
+            if (!app) return;
+            const obsVal = (document.getElementById('inpAtObs')?.value || '').trim();
+            if (obsVal) app.obsAtencion = obsVal;
+            app.status = 'NO_ASISTIO';
+            renderAppointments();
+            if (window.saveToFirebase) window.saveToFirebase();
+            syncCita1AConDrive(app, 'NO_ASISTIO');
             closeActionSheet();
         }
 
@@ -3231,7 +3253,8 @@
                 const url = getGas1AUrl();
                 if (!url || !app || !app.dni) return;
                 const esAtendido = (modo === 'ATENDIDO');
-                const color = esAtendido ? 'VERDE' : 'AZUL';
+                const esNoAsistio = (modo === 'NO_ASISTIO');
+                const color = esAtendido ? 'VERDE' : (esNoAsistio ? 'BLANCO' : 'AZUL');
                 const fParts = String(app.exactDate || '').split('-');
                 const fDmy = fParts.length === 3 ? `${fParts[2]}/${fParts[1]}/${fParts[0].slice(-2)}` : app.exactDate;
                 const valor = esAtendido ? app.exactDate : `${fDmy} ${app.time || ''}`.trim();
@@ -3263,6 +3286,9 @@
                     const sfN = parseInt(app.sulfatoNumber, 10);
                     if (!isNaN(sfN) && sfN >= 1 && sfN <= 6 && (String(app.service || '').includes('SULFATO') || (app.servicesList || []).includes('SF'))) {
                         items.push({ tipo: 'SF', slot: sfN, valor: valor, estado_color: color });
+                    }
+                    if (esNoAsistio && app.obsAtencion) {
+                        items.push({ tipo: 'OBS', valor: app.obsAtencion });
                     }
                 }
                 if (items.length === 0) return;

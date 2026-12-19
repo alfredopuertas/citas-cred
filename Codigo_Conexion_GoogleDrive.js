@@ -1391,6 +1391,8 @@ function actualizarHoja1ALoteDesdeApp(ss, dniRaw, items) {
       let emptyHb = cols.hb.find(ci => values[targetRowIdx][ci] === '' || values[targetRowIdx][ci] === null);
       if (emptyHb === undefined) emptyHb = cols.hb[cols.hb.length - 1];
       targetCol = emptyHb + 1;
+    } else if (tipo === 'OBS' && cols.obsF >= 0) {
+      targetCol = cols.obsF + 1;
     }
     if (targetCol === -1) return;
 

@@ -621,6 +621,22 @@
                             <div class="text-[10px] font-bold text-gray-500 uppercase">Vacunas aplicadas hoy (marca solo las aplicadas):</div>
                             <div id="atVacChips" class="flex flex-wrap gap-1.5"></div>
                         </div>
+                        <div class="space-y-1 pt-1 border-t border-gray-100">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[10px] font-bold text-gray-500 uppercase">Observación (ej. se mudó, rechazó):</span>
+                                <button type="button" onclick="guardarSoloObs1A()" class="text-[10px] font-extrabold text-ios-blue underline">Guardar solo obs.</button>
+                            </div>
+                            <div class="flex gap-1.5">
+                                <select id="selAtObsQuick" onchange="onAtObsQuickChange()" class="bg-ios-bg px-2 py-1.5 rounded-xl text-[11px] font-bold border border-gray-200">
+                                    <option value="">Rápida...</option>
+                                    <option value="SE MUDO">Se mudó / Migró</option>
+                                    <option value="VIAJO">Viajó</option>
+                                    <option value="RECHAZO VACUNAS">Rechazó vacunas</option>
+                                    <option value="NO CONTESTA">No contesta</option>
+                                </select>
+                                <input type="text" id="inpAtObs" placeholder="Escribir observación..." class="flex-1 bg-ios-bg px-2.5 py-1.5 rounded-xl text-xs font-semibold focus:outline-none">
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Action buttons: Marcar como atendido in refined Apple secondary/blue tone -->
@@ -1555,13 +1571,43 @@
             const chkSf = document.getElementById('chkAtSf');
             const selSf = document.getElementById('selAtSfNum');
             const inpHb = document.getElementById('inpAtHb');
+            const selObs = document.getElementById('selAtObsQuick');
+            const inpObs = document.getElementById('inpAtObs');
             if (chkCred) chkCred.checked = hasCred;
             if (selCred) selCred.value = String(prev.credNum || (parseInt(app.credNumber, 10) || 1));
             if (chkSf) chkSf.checked = hasSf;
             if (selSf) selSf.value = String(prev.sfNum || (parseInt(app.sulfatoNumber, 10) || 1));
             if (inpHb) inpHb.value = prev.hb || '';
+            if (selObs) selObs.value = '';
+            if (inpObs) inpObs.value = prev.obs || app.obsAtencion || '';
             window.atVacSelected = new Set(Array.isArray(prev.vacunas) ? prev.vacunas : []);
             renderAtVacChips();
+        }
+
+        function onAtObsQuickChange() {
+            const v = document.getElementById('selAtObsQuick')?.value || '';
+            const inp = document.getElementById('inpAtObs');
+            if (v && inp) inp.value = v;
+        }
+
+        function guardarSoloObs1A() {
+            const app = window.appointments.find(a => a.id === activeAppointmentId);
+            if (!app) return;
+            const obsVal = (document.getElementById('inpAtObs')?.value || '').trim();
+            if (!obsVal) { alert('Escribe o selecciona una observación.'); return; }
+            app.obsAtencion = obsVal;
+            if (window.saveToFirebase) window.saveToFirebase();
+            const url = getGas1AUrl();
+            if (url && app.dni) {
+                fetch(url, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'ACTUALIZAR_HOJA_1A_LOTE', dni: app.dni, items: [{ tipo: 'OBS', valor: obsVal }] })
+                }).catch(() => {});
+            }
+            alert('Observación guardada en CITEN y enviada a Drive.');
+            closeActionSheet();
         }
 
         function closeActionSheet() { document.getElementById('actionSheetBackdrop').classList.add('hidden'); }
@@ -1580,14 +1626,16 @@
             const useSf = !!document.getElementById('chkAtSf')?.checked;
             const sfNum = useSf ? parseInt(document.getElementById('selAtSfNum')?.value || '1', 10) : null;
             const hbVal = (document.getElementById('inpAtHb')?.value || '').trim();
+            const obsVal = (document.getElementById('inpAtObs')?.value || '').trim();
             const vacs = Array.from(window.atVacSelected || []);
 
-            if (!useCred && !useSf && !hbVal && vacs.length === 0) {
-                alert('Marca al menos una atención realizada (CRED, SF, Hb o Vacuna) antes de confirmar.');
+            if (!useCred && !useSf && !hbVal && vacs.length === 0 && !obsVal) {
+                alert('Marca al menos una atención realizada (CRED, SF, Hb, Vacuna) o escribe una observación.');
                 return;
             }
 
-            app.atencionRealizada = { credNum, sfNum, hb: hbVal, vacunas: vacs };
+            app.atencionRealizada = { credNum, sfNum, hb: hbVal, vacunas: vacs, obs: obsVal };
+            if (obsVal) app.obsAtencion = obsVal;
             app.status = 'ATENDIDO';
             renderAppointments();
             if(window.saveToFirebase) window.saveToFirebase();
@@ -3192,6 +3240,9 @@
                     (ar.vacunas || []).forEach(vkey => {
                         items.push({ tipo: 'VAC', slot: vkey, valor: app.exactDate, estado_color: 'VERDE' });
                     });
+                    if (ar.obs) {
+                        items.push({ tipo: 'OBS', valor: ar.obs });
+                    }
                 } else {
                     const credN = parseInt(app.credNumber, 10);
                     if (!isNaN(credN) && credN >= 1 && credN <= 4 && (String(app.service || '').includes('CRED') || (app.servicesList || []).includes('CRED'))) {

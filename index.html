@@ -103,9 +103,11 @@
                     </div>
 
                     <!-- Horizontal Scrollable Date Pills with Calendar Picker -->
-                    <div class="flex items-center gap-2">
-                        <div class="flex-1 flex items-center gap-1 overflow-x-auto no-scrollbar py-1" id="weekStrip"></div>
-                        <input type="date" id="inlineDatePicker" onchange="onCalendarDatePicked(this.value)" class="p-1.5 rounded-xl bg-white border border-gray-200 text-xs font-bold text-ios-blue shadow-2xs cursor-pointer" title="Seleccionar en Calendario">
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="shiftSelectedDate(-7)" class="px-2 py-2 rounded-xl bg-white border border-gray-200 text-xs font-extrabold text-gray-600 shadow-2xs ios-tap flex-shrink-0" title="Semana anterior">◀</button>
+                        <div class="flex-1 flex items-center gap-1 overflow-x-auto no-scrollbar py-1 touch-pan-x" id="weekStrip"></div>
+                        <button type="button" onclick="shiftSelectedDate(7)" class="px-2 py-2 rounded-xl bg-white border border-gray-200 text-xs font-extrabold text-gray-600 shadow-2xs ios-tap flex-shrink-0" title="Semana siguiente">▶</button>
+                        <input type="date" id="inlineDatePicker" onchange="onCalendarDatePicked(this.value)" class="p-1.5 rounded-xl bg-white border border-gray-200 text-xs font-bold text-ios-blue shadow-2xs cursor-pointer flex-shrink-0" title="Seleccionar en Calendario">
                     </div>
 
                     <!-- Consultorio Filters (Consultorio A highlighted by default) + Toggle B -->
@@ -1235,19 +1237,29 @@
             const container = document.getElementById('weekStrip');
             const diasSemana = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
             let html = '';
-            for(let i = -3; i <= 14; i++) {
+            for(let i = -30; i <= 30; i++) {
                 let d = new Date(currentFechaSeleccionada + 'T00:00:00');
                 d.setDate(d.getDate() + i);
                 let iso = getLocalDateISO(d);
                 let isSelected = iso === currentFechaSeleccionada;
                 html += `
-                    <button onclick="selectDate('${iso}')" class="flex-1 py-1.5 px-1 rounded-xl flex flex-col items-center flex-shrink-0 min-w-[50px] ${isSelected ? 'bg-ios-blue text-white shadow-md' : 'bg-white text-gray-700 shadow-2xs'}">
+                    <button onclick="selectDate('${iso}')" data-active-day="${isSelected ? '1' : '0'}" class="py-1.5 px-1 rounded-xl flex flex-col items-center flex-shrink-0 min-w-[50px] ${isSelected ? 'bg-ios-blue text-white shadow-md' : 'bg-white text-gray-700 shadow-2xs'}">
                         <span class="text-[9px] font-bold">${diasSemana[d.getDay()]}</span>
                         <span class="text-xs font-extrabold">${d.getDate()}</span>
                     </button>
                 `;
             }
             container.innerHTML = html;
+            const activeBtn = container.querySelector('[data-active-day="1"]');
+            if (activeBtn) {
+                container.scrollLeft = activeBtn.offsetLeft - container.offsetLeft - (container.clientWidth / 2) + (activeBtn.clientWidth / 2);
+            }
+        }
+
+        function shiftSelectedDate(deltaDays) {
+            const d = new Date(currentFechaSeleccionada + 'T00:00:00');
+            d.setDate(d.getDate() + deltaDays);
+            selectDate(getLocalDateISO(d));
         }
 
         function selectDate(iso) {
